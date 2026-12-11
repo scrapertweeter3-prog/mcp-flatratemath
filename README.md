@@ -42,6 +42,21 @@ The wire side is JSON-RPC 2.0 over stdio, one JSON object per line
 (newline-delimited JSON, the MCP stdio transport).
 Handshakes answered: initialize, ping, tools/list, tools/call.
 
+From the repository root, you can check the connection and list the tools
+without configuring a client:
+
+```sh
+python3 server.py <<'EOF'
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"stdio-example","version":"1"}}}
+{"jsonrpc":"2.0","method":"notifications/initialized"}
+{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}
+EOF
+```
+
+Each request occupies one line. The server writes two JSON lines to stdout:
+the response with ID 1 reports the protocol version, and the response with ID 2
+lists `cost_per_request` and `compare_lanes`. The notification has no response.
+
 ## License
 
 MIT
