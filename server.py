@@ -158,8 +158,13 @@ def handle(req):
     method = req.get("method")
     rid = req.get("id")
     if method == "initialize":
+        params = req.get("params") or {}
+        client_version = params.get("protocolVersion")
+        # Negotiate the protocol version: answer with what the client asked for,
+        # falling back to the server's own version when the client omits it.
+        version = client_version if isinstance(client_version, str) and client_version else PROTOCOL_VERSION
         return {"jsonrpc": "2.0", "id": rid,
-                "result": {"protocolVersion": PROTOCOL_VERSION,
+                "result": {"protocolVersion": version,
                            "capabilities": {"tools": {}},
                            "serverInfo": SERVER_INFO}}
     if method == "ping":
