@@ -143,9 +143,14 @@ def dispatch(name, args):
                 f"({row['months']} months, {row['requests']} requests)")
     if name == "compare_lanes":
         lanes = args.get("lanes") or []
+        if not isinstance(lanes, list):
+            raise ValueError("lanes must be an array")
         if not lanes:
             return "no lanes given"
-        rows = sorted((one_lane(str(l.get("name", "lane")), l) for l in lanes),
+        for lane in lanes:
+            if not isinstance(lane, dict):
+                raise ValueError("each lane must be an object")
+        rows = sorted((one_lane(str(lane.get("name", "lane")), lane) for lane in lanes),
                       key=lambda r: r["per_request"])
         lines = [f"{r['name']}: ${r['total']:,.0f} total, "
                  f"${r['per_request']:,.0f} per request" for r in rows]
@@ -155,9 +160,16 @@ def dispatch(name, args):
 
 
 def handle(req):
+    if not isinstance(req, dict):
+        return {"jsonrpc": "2.0", "id": None,
+                "error": {"code": -32600, "message": "Invalid Request"}}
     method = req.get("method")
     rid = req.get("id")
     if method == "initialize":
+        params = req.get("params") or {}
+        if not isinstance(params, dict):
+            return {"jsonrpc": "2.0", "id": rid,
+                    "error": {"code": -32602, "message": "Invalid params"}}
         return {"jsonrpc": "2.0", "id": rid,
                 "result": {"protocolVersion": PROTOCOL_VERSION,
                            "capabilities": {"tools": {}},
@@ -167,9 +179,16 @@ def handle(req):
     if method == "tools/list":
         return {"jsonrpc": "2.0", "id": rid, "result": {"tools": TOOLS}}
     if method == "tools/call":
-        params = req.get("params") or {}
+        params = req.get("params")
+        if not isinstance(params, dict):
+            return {"jsonrpc": "2.0", "id": rid,
+                    "error": {"code": -32602, "message": "Invalid params"}}
+        arguments = params.get("arguments") or {}
+        if not isinstance(arguments, dict):
+            return {"jsonrpc": "2.0", "id": rid,
+                    "error": {"code": -32602, "message": "Invalid arguments"}}
         try:
-            text = dispatch(params.get("name"), params.get("arguments") or {})
+            text = dispatch(params.get("name"), arguments)
         except (ValueError, KeyError, TypeError) as exc:
             return {"jsonrpc": "2.0", "id": rid,
                     "result": {"content": [{"type": "text",

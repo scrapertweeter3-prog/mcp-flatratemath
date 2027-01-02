@@ -35,3 +35,48 @@ class CostPerRequestValidationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MalformedParamsTests(unittest.TestCase):
+    def test_non_object_request_is_answered_not_crashing(self):
+        response = handle([1, 2, 3])
+        self.assertEqual(response["error"]["code"], -32600)
+
+    def test_tools_call_with_string_params_does_not_crash(self):
+        response = handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                           "params": "oops"})
+        self.assertEqual(response["error"]["code"], -32602)
+
+    def test_tools_call_with_array_params_does_not_crash(self):
+        response = handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                           "params": [1, 2]})
+        self.assertEqual(response["error"]["code"], -32602)
+
+    def test_tools_call_with_string_arguments_does_not_crash(self):
+        response = handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                           "params": {"name": "cost_per_request", "arguments": "oops"}})
+        self.assertEqual(response["error"]["code"], -32602)
+
+    def test_tools_call_with_array_arguments_does_not_crash(self):
+        response = handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                           "params": {"name": "cost_per_request", "arguments": [1, 2]}})
+        self.assertEqual(response["error"]["code"], -32602)
+
+    def test_compare_lanes_with_non_string_lanes_entry_does_not_crash(self):
+        for entry in ("oops", 42, None):
+            response = handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                               "params": {"name": "compare_lanes",
+                                          "arguments": {"lanes": [entry]}}})
+            self.assertTrue(response.get("result", {}).get("isError"), str(entry))
+            self.assertIn("error", response["result"]["content"][0]["text"])
+
+    def test_compare_lanes_with_non_array_lanes_does_not_crash(self):
+        response = handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                           "params": {"name": "compare_lanes",
+                                      "arguments": {"lanes": "oops"}}})
+        self.assertTrue(response.get("result", {}).get("isError"))
+
+    def test_initialize_with_non_object_params_does_not_crash(self):
+        response = handle({"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                           "params": "oops"})
+        self.assertEqual(response["error"]["code"], -32602)
